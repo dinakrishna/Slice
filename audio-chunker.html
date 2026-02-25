@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SLICE // Audio Chunker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600&display=swap');
+
+  :root {
+    --bg: #030308;
+    --bg2: #07070f;
+    --bg3: #0d0d1a;
+    --cyan: #00f5ff;
+    --magenta: #ff00aa;
+    --purple: #9b00ff;
+    --lime: #aaff00;
+    --orange: #ff6600;
+    --text: #c8d0e0;
+    --text-dim: #4a5268;
+    --border: rgba(0,245,255,0.2);
+    --glow-cyan: 0 0 10px rgba(0,245,255,0.8), 0 0 30px rgba(0,245,255,0.4);
+    --glow-magenta: 0 0 10px rgba(255,0,170,0.8), 0 0 30px rgba(255,0,170,0.4);
+    --glow-lime: 0 0 10px rgba(170,255,0,0.8), 0 0 30px rgba(170,255,0,0.4);
+    --glow-purple: 0 0 10px rgba(155,0,255,0.8), 0 0 30px rgba(155,0,255,0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse at 20% 20%, rgba(155,0,255,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(0,245,255,0.04) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(255,0,170,0.03) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Scanlines */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 40px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.4rem;
+    font-weight: 900;
+    letter-spacing: 0.15em;
+    color: var(--cyan);
+    text-shadow: var(--glow-cyan);
+    position: relative;
+  }
+
+  .logo span { color: var(--magenta); text-shadow: var(--glow-magenta); }
+
+  .logo-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-top: 2px;
+  }
+
+  .header-stats {
+    display: flex;
+    gap: 28px;
+  }
+
+  .stat-pill {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 16px;
+    text-align: center;
+  }
+
+  .stat-pill .val {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.1rem;
+    color: var(--lime);
+    text-shadow: var(--glow-lime);
+    display: block;
+  }
+
+  .stat-pill .lbl {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  /* DROP ZONE */
+  .drop-zone {
+    border: 2px dashed rgba(0,245,255,0.3);
+    border-radius: 12px;
+    padding: 60px 40px;
+    text-align: center;
+    cursor: pointer;
+    background: var(--bg2);
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .drop-zone::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(0,245,255,0.1), rgba(155,0,255,0.1), rgba(255,0,170,0.1));
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 0;
+  }
+
+  .drop-zone:hover::before, .drop-zone.drag-over::before { opacity: 1; }
+
+  .drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--cyan);
+    box-shadow: 0 0 20px rgba(0,245,255,0.15), inset 0 0 30px rgba(0,245,255,0.04);
+  }
+
+  .drop-zone.drag-over { border-style: solid; }
+
+  .drop-zone > * { position: relative; z-index: 1; }
+
+  .drop-icon {
+    font-size: 3rem;
+    margin-bottom: 16px;
+    display: block;
+    filter: drop-shadow(0 0 12px rgba(0,245,255,0.6));
+  }
+
+  .drop-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 1.1rem;
+    color: var(--cyan);
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+    text-shadow: var(--glow-cyan);
+  }
+
+  .drop-sub {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    letter-spacing: 0.05em;
+  }
+
+  .browse-btn {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 10px 28px;
+    background: transparent;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+    text-shadow: var(--glow-cyan);
+    box-shadow: 0 0 8px rgba(0,245,255,0.2);
+  }
+
+  .browse-btn:hover {
+    background: rgba(0,245,255,0.1);
+    box-shadow: var(--glow-cyan);
+  }
+
+  /* FILE INFO BAR */
+  .file-info-bar {
+    display: none;
+    background: var(--bg3);
+    border: 1px solid rgba(170,255,0,0.3);
+    border-radius: 8px;
+    padding: 16px 24px;
+    margin-bottom: 32px;
+    align-items: center;
+    gap: 24px;
+    box-shadow: 0 0 15px rgba(170,255,0,0.08);
+  }
+
+  .file-info-bar.visible { display: flex; }
+
+  .file-name {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--lime);
+    font-size: 0.9rem;
+    text-shadow: var(--glow-lime);
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .file-meta {
+    display: flex;
+    gap: 24px;
+    flex-shrink: 0;
+  }
+
+  .meta-item {
+    text-align: center;
+  }
+
+  .meta-item .mv {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--cyan);
+    font-size: 0.9rem;
+    display: block;
+  }
+
+  .meta-item .ml {
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+
+  .clear-btn {
+    background: transparent;
+    border: 1px solid rgba(255,0,170,0.4);
+    color: var(--magenta);
+    padding: 6px 14px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    cursor: pointer;
+    border-radius: 3px;
+    transition: all 0.2s;
+  }
+
+  .clear-btn:hover { background: rgba(255,0,170,0.15); box-shadow: var(--glow-magenta); }
+
+  /* CONTROLS PANEL */
+  .controls-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+
+  .panel-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--purple), transparent);
+    opacity: 0.7;
+  }
+
+  .panel-label {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: var(--purple);
+    text-transform: uppercase;
+    text-shadow: var(--glow-purple);
+    margin-bottom: 16px;
+  }
+
+  .chunk-input-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .neon-input {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid rgba(155,0,255,0.4);
+    color: var(--cyan);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.6rem;
+    padding: 12px 16px;
+    border-radius: 6px;
+    text-align: center;
+    outline: none;
+    transition: all 0.2s;
+    text-shadow: var(--glow-cyan);
+  }
+
+  .neon-input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px rgba(0,245,255,0.3);
+  }
+
+  .input-unit {
+    font-family: 'Share Tech Mono', monospace;
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+  }
+
+  .chunk-calc {
+    margin-top: 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
+
+  .chunk-calc .calc-val {
+    color: var(--magenta);
+    font-size: 1.2rem;
+    text-shadow: var(--glow-magenta);
+  }
+
+  /* Progress bar */
+  .waveform-container {
+    position: relative;
+    height: 80px;
+    background: var(--bg3);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  canvas#waveform {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .waveform-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    pointer-events: none;
+  }
+
+  /* ACTION BUTTONS */
+  .action-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 32px;
+  }
+
+  .btn-primary {
+    flex: 1;
+    padding: 14px 24px;
+    background: linear-gradient(135deg, rgba(0,245,255,0.15), rgba(155,0,255,0.15));
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.25s;
+    text-shadow: var(--glow-cyan);
+    box-shadow: 0 0 10px rgba(0,245,255,0.15);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 0; height: 0;
+    background: rgba(0,245,255,0.2);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    transition: width 0.4s, height 0.4s, opacity 0.4s;
+    opacity: 0;
+  }
+
+  .btn-primary:active::after { width: 300px; height: 300px; opacity: 0; }
+
+  .btn-primary:hover {
+    background: linear-gradient(135deg, rgba(0,245,255,0.25), rgba(155,0,255,0.25));
+    box-shadow: var(--glow-cyan);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-secondary {
+    padding: 14px 24px;
+    background: transparent;
+    border: 1px solid rgba(170,255,0,0.4);
+    color: var(--lime);
+    font-family: 'Orbitron', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+    text-shadow: var(--glow-lime);
+  }
+
+  .btn-secondary:hover { background: rgba(170,255,0,0.1); box-shadow: var(--glow-lime); }
+  .btn-secondary:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* PROGRESS */
+  .progress-bar-wrap {
+    display: none;
+    margin-bottom: 32px;
+  }
+
+  .progress-bar-wrap.visible { display: block; }
+
+  .progress-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--cyan);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .progress-track {
+    height: 6px;
+    background: var(--bg3);
+    border-radius: 3px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--purple), var(--cyan));
+    border-radius: 3px;
+    transition: width 0.2s ease;
+    box-shadow: var(--glow-cyan);
+    width: 0%;
+  }
+
+  /* CHUNKS GRID */
+  .chunks-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.9rem;
+    letter-spacing: 0.2em;
+    color: var(--magenta);
+    text-shadow: var(--glow-magenta);
+  }
+
+  .chunk-count-badge {
+    background: rgba(255,0,170,0.15);
+    border: 1px solid rgba(255,0,170,0.4);
+    color: var(--magenta);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+
+  .chunks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+  }
+
+  .chunk-card {
+    background: var(--bg2);
+    border: 1px solid rgba(0,245,255,0.15);
+    border-radius: 10px;
+    padding: 18px;
+    transition: all 0.25s;
+    position: relative;
+    overflow: hidden;
+    animation: slideIn 0.3s ease forwards;
+    opacity: 0;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .chunk-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(0,245,255,0.5), transparent);
+  }
+
+  .chunk-card:hover {
+    border-color: rgba(0,245,255,0.4);
+    box-shadow: 0 0 15px rgba(0,245,255,0.08);
+    transform: translateY(-2px);
+  }
+
+  .chunk-card.playing {
+    border-color: var(--lime);
+    box-shadow: 0 0 20px rgba(170,255,0,0.15);
+  }
+
+  .chunk-card.playing::before {
+    background: linear-gradient(90deg, transparent, rgba(170,255,0,0.8), transparent);
+    animation: scanline 1.5s ease-in-out infinite;
+  }
+
+  @keyframes scanline {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  .chunk-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+
+  .chunk-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.8rem;
+    color: var(--cyan);
+    text-shadow: var(--glow-cyan);
+  }
+
+  .chunk-time {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+  }
+
+  /* Mini waveform */
+  .mini-wave {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 32px;
+    margin-bottom: 14px;
+    padding: 4px 0;
+  }
+
+  .wave-bar {
+    flex: 1;
+    background: rgba(0,245,255,0.3);
+    border-radius: 1px;
+    transition: background 0.2s;
+  }
+
+  .chunk-card.playing .wave-bar {
+    animation: wavePulse 0.6s ease-in-out infinite;
+  }
+
+  .chunk-card.playing .wave-bar:nth-child(2n) { animation-delay: 0.1s; }
+  .chunk-card.playing .wave-bar:nth-child(3n) { animation-delay: 0.2s; }
+  .chunk-card.playing .wave-bar:nth-child(4n) { animation-delay: 0.3s; }
+
+  @keyframes wavePulse {
+    0%, 100% { background: rgba(170,255,0,0.4); }
+    50% { background: rgba(170,255,0,0.9); }
+  }
+
+  /* Audio progress */
+  .audio-progress {
+    height: 3px;
+    background: var(--bg3);
+    border-radius: 2px;
+    margin-bottom: 12px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .audio-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--purple), var(--cyan));
+    border-radius: 2px;
+    width: 0%;
+    transition: width 0.1s linear;
+    box-shadow: var(--glow-cyan);
+  }
+
+  /* Playback controls */
+  .chunk-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .play-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(0,245,255,0.1);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .play-btn:hover { background: rgba(0,245,255,0.2); box-shadow: var(--glow-cyan); }
+
+  .chunk-card.playing .play-btn {
+    background: rgba(170,255,0,0.15);
+    border-color: var(--lime);
+    color: var(--lime);
+    box-shadow: var(--glow-lime);
+  }
+
+  .time-display {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--text-dim);
+    min-width: 60px;
+    text-align: center;
+  }
+
+  .chunk-card.playing .time-display { color: var(--lime); }
+
+  .volume-slider {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 3px;
+    background: var(--bg3);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .volume-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--cyan);
+    box-shadow: 0 0 4px rgba(0,245,255,0.8);
+    cursor: pointer;
+  }
+
+  .dl-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 4px;
+    background: transparent;
+    border: 1px solid rgba(170,255,0,0.4);
+    color: var(--lime);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .dl-btn:hover { background: rgba(170,255,0,0.15); box-shadow: var(--glow-lime); }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 60px 40px;
+    color: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    border: 1px dashed rgba(255,255,255,0.05);
+    border-radius: 10px;
+    display: none;
+  }
+
+  .empty-state.visible { display: block; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--bg3);
+    border: 1px solid var(--lime);
+    color: var(--lime);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    padding: 12px 20px;
+    border-radius: 6px;
+    box-shadow: var(--glow-lime);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s;
+    z-index: 1000;
+    pointer-events: none;
+  }
+
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: rgba(0,245,255,0.3); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(0,245,255,0.6); }
+
+  /* Hidden file input */
+  #fileInput { display: none; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .controls-panel { grid-template-columns: 1fr; }
+    .header-stats { display: none; }
+    .chunks-grid { grid-template-columns: 1fr; }
+    .logo { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- HEADER -->
+  <header>
+    <div>
+      <div class="logo">SL<span>I</span>CE</div>
+      <div class="logo-sub">Audio Chunking Engine v1.0</div>
+    </div>
+    <div class="header-stats">
+      <div class="stat-pill">
+        <span class="val" id="totalDurStat">—</span>
+        <span class="lbl">Duration</span>
+      </div>
+      <div class="stat-pill">
+        <span class="val" id="totalChunksStat">—</span>
+        <span class="lbl">Chunks</span>
+      </div>
+      <div class="stat-pill">
+        <span class="val" id="fileSizeStat">—</span>
+        <span class="lbl">File Size</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- DROP ZONE -->
+  <div class="drop-zone" id="dropZone">
+    <span class="drop-icon">⬡</span>
+    <div class="drop-title">DROP AUDIO FILE HERE</div>
+    <div class="drop-sub">MP3 · WAV · OGG · FLAC · M4A · AAC</div>
+    <button class="browse-btn" onclick="document.getElementById('fileInput').click()">BROWSE FILES</button>
+  </div>
+  <input type="file" id="fileInput" accept=".mp3,.wav,.ogg,.flac,.m4a,.aac,audio/*">
+
+  <!-- FILE INFO BAR -->
+  <div class="file-info-bar" id="fileInfoBar">
+    <div class="file-name" id="fileName">—</div>
+    <div class="file-meta">
+      <div class="meta-item">
+        <span class="mv" id="metaDuration">—</span>
+        <span class="ml">Duration</span>
+      </div>
+      <div class="meta-item">
+        <span class="mv" id="metaSize">—</span>
+        <span class="ml">Size</span>
+      </div>
+      <div class="meta-item">
+        <span class="mv" id="metaFormat">—</span>
+        <span class="ml">Format</span>
+      </div>
+    </div>
+    <button class="clear-btn" onclick="clearFile()">✕ CLEAR</button>
+  </div>
+
+  <!-- CONTROLS PANEL -->
+  <div class="controls-panel">
+    <div class="panel-card">
+      <div class="panel-label">▸ Chunk Duration</div>
+      <div class="chunk-input-row">
+        <input type="number" class="neon-input" id="chunkDuration" value="30" min="1" max="3600">
+        <span class="input-unit">SECONDS</span>
+      </div>
+      <div class="chunk-calc">
+        Estimated chunks: <span class="calc-val" id="calcChunks">—</span>
+      </div>
+    </div>
+    <div class="panel-card">
+      <div class="panel-label">▸ Waveform Preview</div>
+      <div class="waveform-container">
+        <canvas id="waveform"></canvas>
+        <div class="waveform-overlay" id="waveOverlay">Load a file to preview waveform</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTION BUTTONS -->
+  <div class="action-row">
+    <button class="btn-primary" id="sliceBtn" disabled onclick="sliceAudio()">⟁ SLICE AUDIO</button>
+    <button class="btn-secondary" id="dlAllBtn" disabled onclick="downloadAll()">↓ EXPORT ALL</button>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-bar-wrap" id="progressWrap">
+    <div class="progress-label">
+      <span id="progressText">Processing...</span>
+      <span id="progressPct">0%</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+  </div>
+
+  <!-- CHUNKS -->
+  <div id="chunksSection" style="display:none">
+    <div class="chunks-header">
+      <div class="section-title">AUDIO CHUNKS</div>
+      <div class="chunk-count-badge" id="chunkBadge">0 CHUNKS</div>
+    </div>
+    <div class="chunks-grid" id="chunksGrid"></div>
+  </div>
+
+  <div class="empty-state" id="emptyState">
+    NO CHUNKS GENERATED YET · UPLOAD A FILE AND SLICE
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let audioContext = null;
+let audioBuffer = null;
+let currentFile = null;
+let chunks = [];
+let currentlyPlaying = null;
+
+// Get AudioContext
+function getAudioCtx() {
+  if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+  return audioContext;
+}
+
+// Drop zone
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+dropZone.addEventListener('click', e => {
+  if (e.target.classList.contains('browse-btn')) return;
+  fileInput.click();
+});
+fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+
+// Chunk duration input
+document.getElementById('chunkDuration').addEventListener('input', updateCalc);
+
+function handleFile(file) {
+  currentFile = file;
+  const reader = new FileReader();
+  reader.onload = async e => {
+    try {
+      const ctx = getAudioCtx();
+      audioBuffer = await ctx.decodeAudioData(e.target.result.slice(0));
+      
+      // Update UI
+      document.getElementById('fileName').textContent = file.name;
+      document.getElementById('metaDuration').textContent = formatTime(audioBuffer.duration);
+      document.getElementById('metaSize').textContent = formatSize(file.size);
+      document.getElementById('metaFormat').textContent = file.name.split('.').pop().toUpperCase();
+      document.getElementById('totalDurStat').textContent = formatTime(audioBuffer.duration);
+      document.getElementById('fileSizeStat').textContent = formatSize(file.size);
+      
+      document.getElementById('fileInfoBar').classList.add('visible');
+      dropZone.style.display = 'none';
+      document.getElementById('sliceBtn').disabled = false;
+      
+      updateCalc();
+      drawWaveform();
+      
+    } catch(err) {
+      showToast('ERROR: Could not decode audio file');
+      console.error(err);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function updateCalc() {
+  if (!audioBuffer) return;
+  const dur = parseFloat(document.getElementById('chunkDuration').value) || 30;
+  const count = Math.ceil(audioBuffer.duration / dur);
+  document.getElementById('calcChunks').textContent = count;
+  document.getElementById('totalChunksStat').textContent = count;
+}
+
+function formatTime(secs) {
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = Math.floor(secs % 60);
+  if (h > 0) return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  return `${m}:${String(s).padStart(2,'0')}`;
+}
+
+function formatSize(bytes) {
+  if (bytes > 1048576) return (bytes / 1048576).toFixed(1) + ' MB';
+  return (bytes / 1024).toFixed(1) + ' KB';
+}
+
+function drawWaveform() {
+  if (!audioBuffer) return;
+  const canvas = document.getElementById('waveform');
+  const ctx = canvas.getContext('2d');
+  const parent = canvas.parentElement;
+  canvas.width = parent.offsetWidth * 2;
+  canvas.height = parent.offsetHeight * 2;
+  canvas.style.width = '100%';
+  canvas.style.height = '100%';
+  
+  const data = audioBuffer.getChannelData(0);
+  const step = Math.floor(data.length / (canvas.width / 2));
+  const w = canvas.width;
+  const h = canvas.height;
+  const mid = h / 2;
+  
+  ctx.clearRect(0, 0, w, h);
+  
+  // Draw bars
+  const barCount = Math.floor(w / 4);
+  const samplesPerBar = Math.floor(data.length / barCount);
+  
+  for (let i = 0; i < barCount; i++) {
+    let max = 0;
+    const start = i * samplesPerBar;
+    for (let j = 0; j < samplesPerBar; j++) {
+      const v = Math.abs(data[start + j] || 0);
+      if (v > max) max = v;
+    }
+    const barH = Math.max(2, max * mid * 1.2);
+    const x = i * 4;
+    
+    // Gradient color
+    const t = i / barCount;
+    const r = Math.round(0 + t * 155);
+    const g = Math.round(245 - t * 145);
+    const b = Math.round(255 - t * 0);
+    
+    ctx.fillStyle = `rgba(${r},${g},${b},0.8)`;
+    ctx.fillRect(x, mid - barH, 2, barH * 2);
+  }
+  
+  document.getElementById('waveOverlay').style.display = 'none';
+}
+
+async function sliceAudio() {
+  if (!audioBuffer) return;
+  
+  // Stop any playing
+  stopAll();
+  
+  const chunkDur = parseFloat(document.getElementById('chunkDuration').value) || 30;
+  const sampleRate = audioBuffer.sampleRate;
+  const chunkSamples = Math.floor(chunkDur * sampleRate);
+  const totalSamples = audioBuffer.length;
+  const numChunks = Math.ceil(totalSamples / chunkSamples);
+  const numChannels = audioBuffer.numberOfChannels;
+  
+  // Show progress
+  const progressWrap = document.getElementById('progressWrap');
+  progressWrap.classList.add('visible');
+  
+  chunks = [];
+  document.getElementById('chunksGrid').innerHTML = '';
+  document.getElementById('chunksSection').style.display = 'none';
+  document.getElementById('emptyState').classList.remove('visible');
+  
+  for (let i = 0; i < numChunks; i++) {
+    const start = i * chunkSamples;
+    const end = Math.min(start + chunkSamples, totalSamples);
+    const length = end - start;
+    
+    // Update progress
+    const pct = Math.round(((i + 1) / numChunks) * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressPct').textContent = pct + '%';
+    document.getElementById('progressText').textContent = `Slicing chunk ${i + 1} / ${numChunks}`;
+    
+    // Create chunk buffer
+    const ctx = getAudioCtx();
+    const chunkBuffer = ctx.createBuffer(numChannels, length, sampleRate);
+    for (let c = 0; c < numChannels; c++) {
+      const src = audioBuffer.getChannelData(c);
+      const dst = chunkBuffer.getChannelData(c);
+      for (let s = 0; s < length; s++) dst[s] = src[start + s];
+    }
+    
+    // Convert to WAV blob
+    const wavBlob = audioBufferToWav(chunkBuffer);
+    const url = URL.createObjectURL(wavBlob);
+    
+    chunks.push({
+      index: i + 1,
+      buffer: chunkBuffer,
+      blob: wavBlob,
+      url: url,
+      startTime: start / sampleRate,
+      duration: length / sampleRate,
+      name: `chunk_${String(i + 1).padStart(3, '0')}.wav`
+    });
+    
+    // Yield to UI
+    if (i % 5 === 0) await new Promise(r => setTimeout(r, 0));
+  }
+  
+  progressWrap.classList.remove('visible');
+  renderChunks();
+  document.getElementById('dlAllBtn').disabled = false;
+  document.getElementById('totalChunksStat').textContent = chunks.length;
+  showToast(`✓ ${chunks.length} chunks created successfully`);
+}
+
+function renderChunks() {
+  const grid = document.getElementById('chunksGrid');
+  grid.innerHTML = '';
+  
+  document.getElementById('chunksSection').style.display = 'block';
+  document.getElementById('chunkBadge').textContent = chunks.length + ' CHUNKS';
+  
+  chunks.forEach((chunk, idx) => {
+    const card = document.createElement('div');
+    card.className = 'chunk-card';
+    card.id = `chunk-${idx}`;
+    card.style.animationDelay = `${idx * 0.04}s`;
+    
+    // Generate random wave bars
+    let waveBars = '';
+    const barCount = 40;
+    const data = chunk.buffer.getChannelData(0);
+    const step = Math.floor(data.length / barCount);
+    for (let i = 0; i < barCount; i++) {
+      let max = 0;
+      const start = i * step;
+      for (let j = 0; j < step; j++) max = Math.max(max, Math.abs(data[start + j] || 0));
+      const h = Math.max(8, Math.round(max * 100));
+      waveBars += `<div class="wave-bar" style="height:${h}%"></div>`;
+    }
+    
+    card.innerHTML = `
+      <div class="chunk-header">
+        <div class="chunk-num">CHUNK ${String(chunk.index).padStart(3, '0')}</div>
+        <div class="chunk-time">${formatTime(chunk.startTime)} – ${formatTime(chunk.startTime + chunk.duration)}</div>
+      </div>
+      <div class="mini-wave">${waveBars}</div>
+      <div class="audio-progress" id="prog-${idx}">
+        <div class="audio-progress-fill" id="progfill-${idx}"></div>
+      </div>
+      <div class="chunk-controls">
+        <button class="play-btn" id="playbtn-${idx}" onclick="togglePlay(${idx})">▶</button>
+        <span class="time-display" id="timedisp-${idx}">0:00 / ${formatTime(chunk.duration)}</span>
+        <input type="range" class="volume-slider" min="0" max="1" step="0.01" value="1" 
+               oninput="setVolume(${idx}, this.value)" title="Volume">
+        <button class="dl-btn" onclick="downloadChunk(${idx})" title="Download">↓</button>
+      </div>
+    `;
+    
+    // Progress bar seek
+    card.querySelector(`#prog-${idx}`).addEventListener('click', e => {
+      seekChunk(idx, e);
+    });
+    
+    grid.appendChild(card);
+  });
+}
+
+// Audio playback state
+const playbackState = {};
+
+function togglePlay(idx) {
+  const chunk = chunks[idx];
+  const state = playbackState[idx];
+  
+  if (state && state.source) {
+    // Stop this chunk
+    stopChunk(idx);
+    return;
+  }
+  
+  // Stop any currently playing
+  Object.keys(playbackState).forEach(i => {
+    if (playbackState[i] && playbackState[i].source) stopChunk(parseInt(i));
+  });
+  
+  playChunk(idx, 0);
+}
+
+function playChunk(idx, offset = 0) {
+  const chunk = chunks[idx];
+  const ctx = getAudioCtx();
+  if (ctx.state === 'suspended') ctx.resume();
+  
+  const source = ctx.createBufferSource();
+  source.buffer = chunk.buffer;
+  
+  const gainNode = ctx.createGain();
+  gainNode.gain.value = parseFloat(document.querySelector(`#chunk-${idx} .volume-slider`).value);
+  
+  source.connect(gainNode);
+  gainNode.connect(ctx.destination);
+  
+  const startTime = ctx.currentTime;
+  source.start(0, offset);
+  
+  playbackState[idx] = { source, gainNode, startTime, offset, startedAt: ctx.currentTime };
+  
+  // Update UI
+  document.getElementById(`chunk-${idx}`).classList.add('playing');
+  document.getElementById(`playbtn-${idx}`).textContent = '■';
+  
+  // Progress updater
+  playbackState[idx].interval = setInterval(() => {
+    const s = playbackState[idx];
+    if (!s) return;
+    const elapsed = ctx.currentTime - s.startedAt + s.offset;
+    const prog = Math.min(elapsed / chunk.duration, 1);
+    document.getElementById(`progfill-${idx}`).style.width = (prog * 100) + '%';
+    document.getElementById(`timedisp-${idx}`).textContent = `${formatTime(elapsed)} / ${formatTime(chunk.duration)}`;
+    if (prog >= 1) stopChunk(idx);
+  }, 100);
+  
+  source.onended = () => {
+    if (playbackState[idx] && playbackState[idx].source === source) stopChunk(idx);
+  };
+}
+
+function stopChunk(idx) {
+  const s = playbackState[idx];
+  if (!s) return;
+  
+  if (s.interval) clearInterval(s.interval);
+  try { s.source.stop(); } catch(e) {}
+  delete playbackState[idx];
+  
+  const card = document.getElementById(`chunk-${idx}`);
+  if (card) {
+    card.classList.remove('playing');
+    document.getElementById(`playbtn-${idx}`).textContent = '▶';
+    document.getElementById(`progfill-${idx}`).style.width = '0%';
+    document.getElementById(`timedisp-${idx}`).textContent = `0:00 / ${formatTime(chunks[idx].duration)}`;
+  }
+}
+
+function stopAll() {
+  Object.keys(playbackState).forEach(i => stopChunk(parseInt(i)));
+}
+
+function seekChunk(idx, e) {
+  const bar = e.currentTarget;
+  const rect = bar.getBoundingClientRect();
+  const ratio = (e.clientX - rect.left) / rect.width;
+  const offset = ratio * chunks[idx].duration;
+  
+  stopChunk(idx);
+  playChunk(idx, offset);
+}
+
+function setVolume(idx, val) {
+  const s = playbackState[idx];
+  if (s && s.gainNode) s.gainNode.gain.value = parseFloat(val);
+}
+
+// Download single chunk
+function downloadChunk(idx) {
+  const chunk = chunks[idx];
+  const fileName = currentFile ? 
+    currentFile.name.replace(/\.[^.]+$/, '') + `_chunk_${String(chunk.index).padStart(3,'0')}.wav` :
+    chunk.name;
+  
+  const a = document.createElement('a');
+  a.href = chunk.url;
+  a.download = fileName;
+  a.click();
+  showToast(`↓ Downloading ${fileName}`);
+}
+
+// Download all as ZIP
+async function downloadAll() {
+  if (!chunks.length) return;
+  showToast(`⟁ Building ZIP for ${chunks.length} chunks...`);
+  document.getElementById('dlAllBtn').disabled = true;
+  document.getElementById('dlAllBtn').textContent = '⟳ ZIPPING...';
+
+  const zip = new JSZip();
+  const baseName = currentFile ? currentFile.name.replace(/\.[^.]+$/, '') : 'audio';
+
+  for (let i = 0; i < chunks.length; i++) {
+    const chunk = chunks[i];
+    const fileName = `${baseName}_chunk_${String(chunk.index).padStart(3,'0')}.wav`;
+    const arrayBuffer = await chunk.blob.arrayBuffer();
+    zip.file(fileName, arrayBuffer);
+
+    // Update progress
+    const pct = Math.round(((i + 1) / chunks.length) * 100);
+    document.getElementById('dlAllBtn').textContent = `⟳ ${pct}%`;
+    await new Promise(r => setTimeout(r, 0));
+  }
+
+  const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 3 } });
+  const zipName = `${baseName}_chunks.zip`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(zipBlob);
+  a.download = zipName;
+  a.click();
+
+  document.getElementById('dlAllBtn').disabled = false;
+  document.getElementById('dlAllBtn').textContent = '↓ EXPORT ALL';
+  showToast(`✓ ${zipName} downloaded (${chunks.length} chunks)`);
+}
+
+function clearFile() {
+  stopAll();
+  audioBuffer = null;
+  currentFile = null;
+  chunks = [];
+  
+  document.getElementById('fileInfoBar').classList.remove('visible');
+  dropZone.style.display = '';
+  document.getElementById('sliceBtn').disabled = true;
+  document.getElementById('dlAllBtn').disabled = true;
+  document.getElementById('chunksSection').style.display = 'none';
+  document.getElementById('calcChunks').textContent = '—';
+  document.getElementById('totalDurStat').textContent = '—';
+  document.getElementById('totalChunksStat').textContent = '—';
+  document.getElementById('fileSizeStat').textContent = '—';
+  
+  const canvas = document.getElementById('waveform');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  document.getElementById('waveOverlay').style.display = '';
+  
+  fileInput.value = '';
+}
+
+// Toast
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// AudioBuffer → WAV
+function audioBufferToWav(buffer) {
+  const numChannels = buffer.numberOfChannels;
+  const sampleRate = buffer.sampleRate;
+  const format = 1; // PCM
+  const bitDepth = 16;
+  
+  let result;
+  if (numChannels === 2) {
+    result = interleave(buffer.getChannelData(0), buffer.getChannelData(1));
+  } else {
+    result = buffer.getChannelData(0);
+  }
+  
+  const dataLength = result.length * 2;
+  const bufLen = 44 + dataLength;
+  const ab = new ArrayBuffer(bufLen);
+  const view = new DataView(ab);
+  
+  // WAV header
+  writeStr(view, 0, 'RIFF');
+  view.setUint32(4, 36 + dataLength, true);
+  writeStr(view, 8, 'WAVE');
+  writeStr(view, 12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, format, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * numChannels * 2, true);
+  view.setUint16(32, numChannels * 2, true);
+  view.setUint16(34, bitDepth, true);
+  writeStr(view, 36, 'data');
+  view.setUint32(40, dataLength, true);
+  
+  // PCM samples
+  let offset = 44;
+  for (let i = 0; i < result.length; i++, offset += 2) {
+    const s = Math.max(-1, Math.min(1, result[i]));
+    view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+  }
+  
+  return new Blob([ab], { type: 'audio/wav' });
+}
+
+function interleave(left, right) {
+  const len = left.length + right.length;
+  const result = new Float32Array(len);
+  let idx = 0, l = 0, r = 0;
+  while (l < left.length) { result[idx++] = left[l++]; result[idx++] = right[r++]; }
+  return result;
+}
+
+function writeStr(view, offset, str) {
+  for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+}
+</script>
+</body>
+</html>
