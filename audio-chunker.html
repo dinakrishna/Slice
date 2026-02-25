@@ -750,6 +750,254 @@
 
   .toast.show { opacity: 1; transform: translateY(0); }
 
+  /* ── VOICE CLONING SECTION ── */
+  .voice-section {
+    margin-top: 48px;
+    border-top: 1px solid rgba(155,0,255,0.3);
+    padding-top: 36px;
+  }
+
+  .voice-section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem;
+    letter-spacing: 0.2em;
+    color: var(--purple);
+    text-shadow: var(--glow-purple);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .voice-section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, rgba(155,0,255,0.4), transparent);
+  }
+
+  .server-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    padding: 5px 14px;
+    border-radius: 20px;
+    border: 1px solid rgba(155,0,255,0.4);
+    color: var(--text-dim);
+    margin-bottom: 28px;
+    cursor: pointer;
+  }
+  .server-status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-dim); }
+  .server-status.online { border-color: rgba(170,255,0,0.5); color: var(--lime); }
+  .server-status.online .dot { background: var(--lime); box-shadow: var(--glow-lime); animation: blink 1.5s infinite; }
+  .server-status.offline { border-color: rgba(255,0,170,0.4); color: var(--magenta); }
+  .server-status.offline .dot { background: var(--magenta); }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .voice-layout {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 24px;
+  }
+
+  .profiles-panel {
+    background: var(--bg2);
+    border: 1px solid rgba(155,0,255,0.2);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .profiles-panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid rgba(155,0,255,0.2);
+    background: rgba(155,0,255,0.06);
+  }
+
+  .profiles-panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    color: var(--purple);
+    text-shadow: var(--glow-purple);
+  }
+
+  .btn-new-profile {
+    background: rgba(155,0,255,0.15);
+    border: 1px solid rgba(155,0,255,0.5);
+    color: var(--purple);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    padding: 5px 12px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+  }
+  .btn-new-profile:hover { background: rgba(155,0,255,0.3); box-shadow: var(--glow-purple); }
+
+  .profiles-list { padding: 8px; min-height: 120px; }
+
+  .profile-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid transparent;
+    margin-bottom: 4px;
+    position: relative;
+  }
+  .profile-item:hover { background: rgba(155,0,255,0.08); border-color: rgba(155,0,255,0.2); }
+  .profile-item.active { background: rgba(155,0,255,0.15); border-color: rgba(155,0,255,0.5); box-shadow: 0 0 10px rgba(155,0,255,0.1); }
+
+  .profile-avatar {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--purple), var(--magenta));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; flex-shrink: 0;
+    font-family: 'Orbitron', monospace; color: white; font-weight: 700;
+  }
+
+  .profile-info { flex: 1; min-width: 0; }
+  .profile-name { font-family: 'Share Tech Mono', monospace; font-size: 0.8rem; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .profile-item.active .profile-name { color: var(--purple); text-shadow: var(--glow-purple); }
+  .profile-meta { font-size: 0.6rem; color: var(--text-dim); }
+
+  .profile-del { background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 0.8rem; padding: 2px 6px; border-radius: 3px; transition: all 0.2s; opacity: 0; }
+  .profile-item:hover .profile-del { opacity: 1; }
+  .profile-del:hover { color: var(--magenta); background: rgba(255,0,170,0.1); }
+
+  .no-profiles { text-align: center; padding: 32px 16px; font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; color: var(--text-dim); line-height: 1.8; }
+
+  .new-profile-form { display: none; padding: 16px; border-top: 1px solid rgba(155,0,255,0.2); background: rgba(155,0,255,0.04); }
+  .new-profile-form.visible { display: block; }
+
+  .form-label { font-family: 'Share Tech Mono', monospace; font-size: 0.65rem; color: var(--text-dim); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 6px; display: block; }
+
+  .form-input {
+    width: 100%; background: var(--bg3); border: 1px solid rgba(155,0,255,0.3);
+    color: var(--text); font-family: 'Share Tech Mono', monospace; font-size: 0.85rem;
+    padding: 8px 12px; border-radius: 5px; outline: none; margin-bottom: 12px; transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--purple); }
+
+  .form-select {
+    width: 100%; background: var(--bg3); border: 1px solid rgba(155,0,255,0.3);
+    color: var(--text); font-family: 'Share Tech Mono', monospace; font-size: 0.8rem;
+    padding: 8px 12px; border-radius: 5px; outline: none; margin-bottom: 12px; cursor: pointer;
+  }
+
+  .sample-slots { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+
+  .sample-slot {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; background: var(--bg3);
+    border: 1px dashed rgba(155,0,255,0.3); border-radius: 5px;
+    font-family: 'Share Tech Mono', monospace; font-size: 0.7rem;
+    color: var(--text-dim); cursor: pointer; transition: all 0.2s;
+  }
+  .sample-slot:hover { border-color: var(--purple); color: var(--purple); }
+  .sample-slot.filled { border-style: solid; border-color: rgba(170,255,0,0.4); color: var(--lime); }
+
+  .hint-text { font-family: 'Share Tech Mono', monospace; font-size: 0.62rem; color: var(--text-dim); line-height: 1.6; margin-bottom: 12px; }
+
+  .btn-save-profile {
+    width: 100%; padding: 9px;
+    background: linear-gradient(135deg, rgba(155,0,255,0.2), rgba(255,0,170,0.15));
+    border: 1px solid var(--purple); color: var(--purple);
+    font-family: 'Orbitron', monospace; font-size: 0.7rem; letter-spacing: 0.15em;
+    cursor: pointer; border-radius: 5px; transition: all 0.2s; text-shadow: var(--glow-purple);
+  }
+  .btn-save-profile:hover { box-shadow: var(--glow-purple); }
+  .btn-save-profile:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .tts-panel {
+    background: var(--bg2); border: 1px solid rgba(0,245,255,0.15);
+    border-radius: 10px; padding: 24px;
+    display: flex; flex-direction: column; gap: 18px;
+  }
+
+  .tts-no-profile {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 12px; color: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace; font-size: 0.75rem; text-align: center; line-height: 1.8;
+  }
+
+  .selected-voice-badge {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 14px; background: rgba(155,0,255,0.1);
+    border: 1px solid rgba(155,0,255,0.3); border-radius: 6px;
+  }
+  .selected-voice-badge .sv-name { font-family: 'Orbitron', monospace; font-size: 0.75rem; color: var(--purple); text-shadow: var(--glow-purple); }
+  .selected-voice-badge .sv-meta { font-family: 'Share Tech Mono', monospace; font-size: 0.65rem; color: var(--text-dim); }
+
+  .tts-textarea {
+    width: 100%; min-height: 120px; background: var(--bg3);
+    border: 1px solid rgba(0,245,255,0.2); color: var(--text);
+    font-family: 'Rajdhani', sans-serif; font-size: 1rem;
+    padding: 14px 16px; border-radius: 6px; outline: none; resize: vertical;
+    transition: border-color 0.2s; line-height: 1.6;
+  }
+  .tts-textarea:focus { border-color: var(--cyan); box-shadow: 0 0 8px rgba(0,245,255,0.15); }
+  .tts-textarea::placeholder { color: var(--text-dim); }
+
+  .btn-speak {
+    flex: 1; padding: 14px;
+    background: linear-gradient(135deg, rgba(155,0,255,0.2), rgba(0,245,255,0.1));
+    border: 1px solid var(--purple); color: var(--purple);
+    font-family: 'Orbitron', monospace; font-size: 0.8rem; letter-spacing: 0.15em;
+    cursor: pointer; border-radius: 6px; transition: all 0.25s; text-shadow: var(--glow-purple);
+  }
+  .btn-speak:hover { box-shadow: var(--glow-purple); transform: translateY(-1px); }
+  .btn-speak:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-speak.generating { border-color: var(--orange); color: var(--orange); animation: pulse 1s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+
+  .tts-output { display: none; background: var(--bg3); border: 1px solid rgba(170,255,0,0.3); border-radius: 8px; padding: 16px; }
+  .tts-output.visible { display: block; }
+
+  .output-label { font-family: 'Share Tech Mono', monospace; font-size: 0.65rem; color: var(--lime); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 10px; text-shadow: var(--glow-lime); }
+
+  .output-controls { display: flex; align-items: center; gap: 12px; }
+
+  .output-play-btn {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(170,255,0,0.1); border: 1px solid var(--lime); color: var(--lime);
+    font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; flex-shrink: 0;
+  }
+  .output-play-btn:hover { box-shadow: var(--glow-lime); }
+
+  .output-progress-wrap { flex: 1; height: 4px; background: var(--bg2); border-radius: 2px; cursor: pointer; overflow: hidden; }
+  .output-progress-fill { height: 100%; background: linear-gradient(90deg, var(--purple), var(--lime)); width: 0%; transition: width 0.1s linear; border-radius: 2px; }
+
+  .output-time { font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; color: var(--lime); min-width: 80px; text-align: right; }
+
+  .btn-dl-output { padding: 8px 14px; background: transparent; border: 1px solid rgba(170,255,0,0.4); color: var(--lime); font-family: 'Share Tech Mono', monospace; font-size: 0.7rem; cursor: pointer; border-radius: 4px; transition: all 0.2s; flex-shrink: 0; }
+  .btn-dl-output:hover { background: rgba(170,255,0,0.1); box-shadow: var(--glow-lime); }
+
+  .chunk-select-hint { display: none; background: rgba(155,0,255,0.1); border: 1px solid rgba(155,0,255,0.3); border-radius: 6px; padding: 10px 16px; font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; color: var(--purple); margin-bottom: 16px; text-align: center; }
+  .chunk-select-hint.visible { display: block; }
+
+  .chunk-card .select-toggle {
+    display: none; position: absolute; top: 10px; right: 10px;
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid rgba(155,0,255,0.5); background: var(--bg3);
+    align-items: center; justify-content: center;
+    font-size: 0.65rem; color: var(--purple); cursor: pointer; z-index: 10; transition: all 0.2s;
+  }
+  .chunk-select-mode .chunk-card .select-toggle { display: flex; }
+  .chunk-card.voice-selected .select-toggle { background: var(--purple); border-color: var(--purple); color: white; box-shadow: var(--glow-purple); }
+  .chunk-card.voice-selected { border-color: rgba(155,0,255,0.6) !important; }
+
+  @media (max-width: 900px) { .voice-layout { grid-template-columns: 1fr; } }
+
   /* Scrollbar */
   ::-webkit-scrollbar { width: 6px; }
   ::-webkit-scrollbar-track { background: var(--bg); }
@@ -871,6 +1119,98 @@
 
   <div class="empty-state" id="emptyState">
     NO CHUNKS GENERATED YET · UPLOAD A FILE AND SLICE
+  </div>
+
+  <!-- VOICE CLONING SECTION -->
+  <div class="voice-section">
+    <div class="voice-section-title">&#x27C1; VOICE CLONING</div>
+
+    <div class="server-status offline" id="serverStatus" onclick="checkServer()">
+      <span class="dot"></span>
+      <span id="serverStatusText">SERVER OFFLINE &#8212; click to retry</span>
+    </div>
+
+    <div class="voice-layout">
+      <!-- LEFT: Profiles -->
+      <div class="profiles-panel">
+        <div class="profiles-panel-header">
+          <div class="profiles-panel-title">VOICE PROFILES</div>
+          <button class="btn-new-profile" onclick="toggleNewProfileForm()">+ NEW</button>
+        </div>
+        <div class="profiles-list" id="profilesList">
+          <div class="no-profiles">No profiles yet.<br>Create one using your<br>audio chunks below.</div>
+        </div>
+        <div class="new-profile-form" id="newProfileForm">
+          <label class="form-label">Profile Name</label>
+          <input type="text" class="form-input" id="profileName" placeholder="e.g. John, Mary...">
+          <label class="form-label">Language</label>
+          <select class="form-select" id="profileLang">
+            <option value="en">English</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+            <option value="de">German</option>
+            <option value="it">Italian</option>
+            <option value="pt">Portuguese</option>
+            <option value="pl">Polish</option>
+            <option value="tr">Turkish</option>
+            <option value="ru">Russian</option>
+            <option value="nl">Dutch</option>
+            <option value="cs">Czech</option>
+            <option value="ar">Arabic</option>
+            <option value="zh-cn">Chinese</option>
+            <option value="ja">Japanese</option>
+            <option value="ko">Korean</option>
+            <option value="hi">Hindi</option>
+          </select>
+          <label class="form-label">Voice Samples</label>
+          <div class="hint-text">Click "SELECT FROM CHUNKS" then click up to 3 chunk cards to use as voice samples.</div>
+          <div class="sample-slots" id="sampleSlots">
+            <div class="sample-slot" id="slot0"><span>&#9675;</span> Sample 1 &mdash; not set</div>
+            <div class="sample-slot" id="slot1"><span>&#9675;</span> Sample 2 &mdash; not set</div>
+            <div class="sample-slot" id="slot2"><span>&#9675;</span> Sample 3 &mdash; not set</div>
+          </div>
+          <button class="btn-new-profile" style="width:100%;margin-bottom:10px;text-align:center" onclick="startChunkSelection()">&#8595; SELECT FROM CHUNKS</button>
+          <button class="btn-save-profile" id="saveProfileBtn" onclick="saveProfile()" disabled>SAVE VOICE PROFILE</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: TTS -->
+      <div class="tts-panel">
+        <div class="tts-no-profile" id="ttsNoProfile">
+          <div style="font-size:2rem;opacity:0.3">&#x27C1;</div>
+          Select a voice profile<br>from the left panel<br>to start synthesizing
+        </div>
+        <div id="ttsActivePanel" style="display:none;flex-direction:column;gap:18px;">
+          <div class="selected-voice-badge">
+            <div class="profile-avatar" id="ttsAvatar">?</div>
+            <div>
+              <div class="sv-name" id="ttsProfileName">&#8212;</div>
+              <div class="sv-meta" id="ttsProfileMeta">&#8212;</div>
+            </div>
+          </div>
+          <textarea class="tts-textarea" id="ttsText" placeholder="Type any text here and it will be spoken in the selected voice..."></textarea>
+          <div style="display:flex;gap:12px">
+            <button class="btn-speak" id="speakBtn" onclick="synthesize()">&#9658; SPEAK IN THIS VOICE</button>
+          </div>
+          <div class="tts-output" id="ttsOutput">
+            <div class="output-label">&#9658; SYNTHESIZED OUTPUT</div>
+            <div class="output-controls">
+              <button class="output-play-btn" id="outputPlayBtn" onclick="toggleOutputPlay()">&#9658;</button>
+              <div class="output-progress-wrap" id="outputProgWrap">
+                <div class="output-progress-fill" id="outputProgFill"></div>
+              </div>
+              <div class="output-time" id="outputTime">0:00</div>
+              <button class="btn-dl-output" onclick="downloadOutput()">&#8595; SAVE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chunk-select-hint" id="chunkSelectHint">
+      &#x27C1; VOICE SAMPLE SELECTION MODE &mdash; Click up to 3 chunk cards to use as voice samples.
+      &nbsp;&nbsp;<button onclick="endChunkSelection()" style="background:rgba(155,0,255,0.2);border:1px solid var(--purple);color:var(--purple);padding:3px 10px;font-family:'Share Tech Mono',monospace;font-size:0.7rem;border-radius:3px;cursor:pointer;">DONE</button>
+    </div>
   </div>
 </div>
 
@@ -1358,6 +1698,321 @@ function interleave(left, right) {
 function writeStr(view, offset, str) {
   for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
 }
+
+// ─────────────────────────────────────────────
+// VOICE CLONING
+// ─────────────────────────────────────────────
+
+const API = 'http://localhost:5000/api';
+let profiles = [];
+let activeProfile = null;
+let selectedChunkIndices = [];
+let pendingSamples = [null, null, null]; // blob per slot
+let outputAudio = null;
+let outputUrl = null;
+let isSelectingChunks = false;
+
+// Check server status
+async function checkServer() {
+  try {
+    const res = await fetch(API + '/status', { signal: AbortSignal.timeout(3000) });
+    const data = await res.json();
+    if (data.status === 'ok') {
+      document.getElementById('serverStatus').className = 'server-status online';
+      document.getElementById('serverStatusText').textContent = 
+        `SERVER ONLINE · ${data.model_loaded ? 'Model Ready' : 'Model Loading...'} · Device: ${data.device.toUpperCase()}`;
+      loadProfiles();
+    }
+  } catch(e) {
+    document.getElementById('serverStatus').className = 'server-status offline';
+    document.getElementById('serverStatusText').textContent = 'SERVER OFFLINE — Run start.bat first, then click here';
+  }
+}
+
+// Load profiles from server
+async function loadProfiles() {
+  try {
+    const res = await fetch(API + '/profiles');
+    const data = await res.json();
+    profiles = data.profiles || [];
+    renderProfiles();
+  } catch(e) {}
+}
+
+function renderProfiles() {
+  const list = document.getElementById('profilesList');
+  if (!profiles.length) {
+    list.innerHTML = '<div class="no-profiles">No profiles yet.<br>Create one using your<br>audio chunks below.</div>';
+    return;
+  }
+  list.innerHTML = profiles.map(p => `
+    <div class="profile-item ${activeProfile && activeProfile.id === p.id ? 'active' : ''}" onclick="selectProfile('${p.id}')">
+      <div class="profile-avatar">${p.name.charAt(0).toUpperCase()}</div>
+      <div class="profile-info">
+        <div class="profile-name">${p.name}</div>
+        <div class="profile-meta">${p.sample_count} sample${p.sample_count !== 1 ? 's' : ''} · ${p.language.toUpperCase()}</div>
+      </div>
+      <button class="profile-del" onclick="event.stopPropagation();deleteProfile('${p.id}')">✕</button>
+    </div>
+  `).join('');
+}
+
+function selectProfile(id) {
+  activeProfile = profiles.find(p => p.id === id);
+  renderProfiles();
+
+  if (activeProfile) {
+    document.getElementById('ttsNoProfile').style.display = 'none';
+    const panel = document.getElementById('ttsActivePanel');
+    panel.style.display = 'flex';
+    document.getElementById('ttsAvatar').textContent = activeProfile.name.charAt(0).toUpperCase();
+    document.getElementById('ttsProfileName').textContent = activeProfile.name.toUpperCase();
+    document.getElementById('ttsProfileMeta').textContent = `${activeProfile.sample_count} samples · ${activeProfile.language.toUpperCase()} · ${new Date(activeProfile.created_at).toLocaleDateString()}`;
+  }
+}
+
+async function deleteProfile(id) {
+  if (!confirm('Delete this voice profile?')) return;
+  try {
+    await fetch(API + '/profiles/' + id, { method: 'DELETE' });
+    if (activeProfile && activeProfile.id === id) {
+      activeProfile = null;
+      document.getElementById('ttsNoProfile').style.display = 'flex';
+      document.getElementById('ttsActivePanel').style.display = 'none';
+    }
+    loadProfiles();
+    showToast('Profile deleted');
+  } catch(e) { showToast('Error deleting profile'); }
+}
+
+function toggleNewProfileForm() {
+  const form = document.getElementById('newProfileForm');
+  form.classList.toggle('visible');
+  if (form.classList.contains('visible')) {
+    resetNewProfileForm();
+  }
+}
+
+function resetNewProfileForm() {
+  document.getElementById('profileName').value = '';
+  pendingSamples = [null, null, null];
+  selectedChunkIndices = [];
+  updateSampleSlots();
+  document.getElementById('saveProfileBtn').disabled = true;
+}
+
+// Chunk selection mode
+function startChunkSelection() {
+  if (!chunks.length) { showToast('Slice audio first to get chunks'); return; }
+  isSelectingChunks = true;
+  document.getElementById('chunksGrid').classList.add('chunk-select-mode');
+  document.getElementById('chunkSelectHint').classList.add('visible');
+
+  // Add select toggles to each card
+  chunks.forEach((_, idx) => {
+    const card = document.getElementById('chunk-' + idx);
+    if (card && !card.querySelector('.select-toggle')) {
+      const btn = document.createElement('div');
+      btn.className = 'select-toggle';
+      btn.textContent = '✓';
+      btn.onclick = (e) => { e.stopPropagation(); toggleChunkSelection(idx); };
+      card.appendChild(btn);
+    }
+  });
+
+  // Scroll to chunks
+  document.getElementById('chunksGrid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function endChunkSelection() {
+  isSelectingChunks = false;
+  document.getElementById('chunksGrid').classList.remove('chunk-select-mode');
+  document.getElementById('chunkSelectHint').classList.remove('visible');
+}
+
+function toggleChunkSelection(idx) {
+  if (!isSelectingChunks) return;
+  const card = document.getElementById('chunk-' + idx);
+
+  if (selectedChunkIndices.includes(idx)) {
+    selectedChunkIndices = selectedChunkIndices.filter(i => i !== idx);
+    card.classList.remove('voice-selected');
+  } else {
+    if (selectedChunkIndices.length >= 3) { showToast('Max 3 samples — deselect one first'); return; }
+    selectedChunkIndices.push(idx);
+    card.classList.add('voice-selected');
+  }
+
+  // Map to pending samples
+  pendingSamples = [null, null, null];
+  selectedChunkIndices.forEach((chunkIdx, slot) => {
+    pendingSamples[slot] = chunks[chunkIdx].blob;
+  });
+
+  updateSampleSlots();
+  checkSaveReady();
+}
+
+function updateSampleSlots() {
+  for (let i = 0; i < 3; i++) {
+    const slot = document.getElementById('slot' + i);
+    if (pendingSamples[i]) {
+      slot.className = 'sample-slot filled';
+      const chunkIdx = selectedChunkIndices[i];
+      slot.innerHTML = `<span>●</span> Sample ${i+1} — Chunk ${String(chunkIdx + 1).padStart(3,'0')} (${formatTime(chunks[chunkIdx].duration)})`;
+    } else {
+      slot.className = 'sample-slot';
+      slot.innerHTML = `<span>○</span> Sample ${i+1} — not set`;
+    }
+  }
+}
+
+function checkSaveReady() {
+  const hasName = document.getElementById('profileName').value.trim().length > 0;
+  const hasSamples = pendingSamples.filter(Boolean).length >= 1;
+  document.getElementById('saveProfileBtn').disabled = !(hasName && hasSamples);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('profileName').addEventListener('input', checkSaveReady);
+});
+
+async function saveProfile() {
+  const name = document.getElementById('profileName').value.trim();
+  const lang = document.getElementById('profileLang').value;
+  const samples = pendingSamples.filter(Boolean);
+
+  if (!name) { showToast('Enter a profile name'); return; }
+  if (!samples.length) { showToast('Select at least 1 voice sample'); return; }
+
+  const btn = document.getElementById('saveProfileBtn');
+  btn.disabled = true;
+  btn.textContent = 'SAVING...';
+
+  const formData = new FormData();
+  formData.append('name', name);
+  formData.append('language', lang);
+  samples.forEach((blob, i) => formData.append('samples', blob, `sample_${i+1}.wav`));
+
+  try {
+    const res = await fetch(API + '/profiles', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (data.success) {
+      showToast(`✓ Profile "${name}" saved!`);
+      endChunkSelection();
+      resetNewProfileForm();
+      document.getElementById('newProfileForm').classList.remove('visible');
+      // Clear chunk selections
+      selectedChunkIndices.forEach(idx => document.getElementById('chunk-' + idx)?.classList.remove('voice-selected'));
+      selectedChunkIndices = [];
+      loadProfiles();
+    } else {
+      showToast('Error: ' + (data.error || 'Unknown error'));
+    }
+  } catch(e) {
+    showToast('Could not reach server. Is it running?');
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'SAVE VOICE PROFILE';
+}
+
+// TTS Synthesis
+async function synthesize() {
+  if (!activeProfile) { showToast('Select a voice profile first'); return; }
+  const text = document.getElementById('ttsText').value.trim();
+  if (!text) { showToast('Enter some text to synthesize'); return; }
+
+  const btn = document.getElementById('speakBtn');
+  btn.disabled = true;
+  btn.classList.add('generating');
+  btn.textContent = '⟳ GENERATING...';
+  document.getElementById('ttsOutput').classList.remove('visible');
+
+  try {
+    const res = await fetch(API + '/synthesize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ profile_id: activeProfile.id, text, language: activeProfile.language })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error || 'Synthesis failed');
+    }
+
+    const blob = await res.blob();
+    if (outputUrl) URL.revokeObjectURL(outputUrl);
+    outputUrl = URL.createObjectURL(blob);
+
+    if (outputAudio) { outputAudio.pause(); outputAudio = null; }
+    outputAudio = new Audio(outputUrl);
+    outputAudio.addEventListener('timeupdate', updateOutputProgress);
+    outputAudio.addEventListener('ended', () => {
+      document.getElementById('outputPlayBtn').textContent = '▶';
+      document.getElementById('outputProgFill').style.width = '0%';
+    });
+
+    document.getElementById('ttsOutput').classList.add('visible');
+    document.getElementById('outputPlayBtn').textContent = '▶';
+    document.getElementById('outputProgFill').style.width = '0%';
+    document.getElementById('outputTime').textContent = '0:00';
+    showToast('✓ Speech synthesized!');
+
+    // Auto-play
+    outputAudio.play();
+    document.getElementById('outputPlayBtn').textContent = '■';
+
+  } catch(e) {
+    showToast('Error: ' + e.message);
+  }
+
+  btn.disabled = false;
+  btn.classList.remove('generating');
+  btn.textContent = '▶ SPEAK IN THIS VOICE';
+}
+
+function updateOutputProgress() {
+  if (!outputAudio) return;
+  const prog = outputAudio.currentTime / outputAudio.duration;
+  document.getElementById('outputProgFill').style.width = (prog * 100) + '%';
+  document.getElementById('outputTime').textContent = formatTime(outputAudio.currentTime) + ' / ' + formatTime(outputAudio.duration);
+}
+
+function toggleOutputPlay() {
+  if (!outputAudio) return;
+  if (outputAudio.paused) {
+    outputAudio.play();
+    document.getElementById('outputPlayBtn').textContent = '■';
+  } else {
+    outputAudio.pause();
+    document.getElementById('outputPlayBtn').textContent = '▶';
+  }
+}
+
+function downloadOutput() {
+  if (!outputUrl) return;
+  const name = (activeProfile ? activeProfile.name.replace(/\s+/g,'_') : 'voice') + '_synthesis.wav';
+  const a = document.createElement('a');
+  a.href = outputUrl;
+  a.download = name;
+  a.click();
+  showToast('↓ Downloading ' + name);
+}
+
+// Click output progress to seek
+document.addEventListener('click', e => {
+  if (e.target.id === 'outputProgWrap' || e.target.id === 'outputProgFill') {
+    if (!outputAudio) return;
+    const wrap = document.getElementById('outputProgWrap');
+    const rect = wrap.getBoundingClientRect();
+    outputAudio.currentTime = ((e.clientX - rect.left) / rect.width) * outputAudio.duration;
+  }
+});
+
+// Auto-check server on load
+setTimeout(checkServer, 800);
+
 </script>
 </body>
 </html>

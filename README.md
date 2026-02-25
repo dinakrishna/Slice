@@ -1,91 +1,120 @@
-# SLICE // Audio Chunker
+# SLICE // Audio Chunker + Voice Cloner
 
-> A neon-themed, fully client-side audio chunking tool built with vanilla HTML5 + Web Audio API. No server. No dependencies. Just open and use.
+> A neon-themed audio chunking tool with built-in AI voice cloning. Slice any audio file into segments, save voice profiles, and synthesize speech in any voice.
 
-![SLICE Preview](https://img.shields.io/badge/version-1.0.0-cyan?style=flat-square&color=00f5ff)
+![Version](https://img.shields.io/badge/version-2.0.0-cyan?style=flat-square&color=00f5ff)
 ![License](https://img.shields.io/badge/license-MIT-magenta?style=flat-square&color=ff00aa)
-![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Electron-purple?style=flat-square&color=9b00ff)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web-purple?style=flat-square&color=9b00ff)
 
 ---
 
 ## Features
 
-- **Drag & Drop Import** — supports MP3, WAV, OGG, FLAC, M4A, AAC
-- **Configurable Chunk Duration** — set duration in seconds, get real-time chunk count
-- **Waveform Visualization** — rendered from decoded audio data per file
-- **Per-Chunk Playback** — individual player for each segment with seek, volume, and time display
-- **Mini Waveforms** — each chunk card shows its own waveform preview
-- **Download Individual Chunks** — exports as sequential WAV files (e.g. `mysong_chunk_001.wav`)
-- **Batch Export as ZIP** — export all chunks in one click as a `.zip` archive
-- **Neon UI** — dark background, glowing borders, Orbitron + Share Tech Mono fonts, cyan/magenta/purple/lime accents
+### Audio Chunker
+- Drag & drop import — MP3, WAV, OGG, FLAC, M4A, AAC
+- Configurable chunk duration with real-time chunk count
+- Waveform visualization per file and per chunk
+- Individual chunk playback with seek and volume
+- Download single chunks or **export all as ZIP**
+
+### Voice Cloning
+- Save **named voice profiles** (User 1, User 2, etc.) — reuse anytime
+- Select up to 3 audio chunks as voice samples per profile
+- Type any text → synthesized in that voice using **XTTS v2**
+- Supports 16+ languages
+- 100% local — your voice data never leaves your PC
 
 ---
 
-## Getting Started
+## Quick Start
 
-### Web (zero setup)
-
-Just open `index.html` in any modern browser:
+### Step 1 — Install Python dependencies
 
 ```bash
-# Clone the repo
-git clone https://github.com/YOUR_USERNAME/slice-audio-chunker.git
-cd slice-audio-chunker
-
-# Open directly
-open index.html       # macOS
-start index.html      # Windows
-xdg-open index.html   # Linux
+# Run once (creates virtual environment + downloads ~2GB XTTS model)
+start.bat
 ```
 
-### Desktop (Electron)
-
+Or manually:
 ```bash
-npm init -y
-npm install electron --save-dev
-
-# Add to package.json scripts:
-# "start": "electron ."
-# Create main.js pointing to index.html (see below)
-
-npm start
+pip install -r requirements.txt
+python server.py
 ```
 
-**main.js** for Electron:
-```js
-const { app, BrowserWindow } = require('electron');
-const path = require('path');
+### Step 2 — Open the app
 
-app.whenReady().then(() => {
-  const win = new BrowserWindow({ width: 1200, height: 800 });
-  win.loadFile('index.html');
-});
+`start.bat` automatically opens `http://localhost:5000` in your browser.
+
+---
+
+## How to Clone a Voice
+
+1. **Upload** an audio file and click **SLICE AUDIO**
+2. Scroll down to the **VOICE CLONING** section
+3. Click **+ NEW** to create a voice profile
+4. Enter a name (e.g. "John") and select a language
+5. Click **SELECT FROM CHUNKS** → click 1–3 chunks as voice samples
+6. Click **SAVE VOICE PROFILE**
+7. Select your profile → type any text → click **SPEAK IN THIS VOICE**
+
+Profiles are saved permanently in the `voices/` folder. No need to re-upload samples.
+
+---
+
+## Project Structure
+
+```
+VoiceSplitter-Slice/
+├── audio-chunker.html    ← Full frontend (chunker + voice UI)
+├── server.py             ← Flask backend (XTTS v2 engine)
+├── requirements.txt      ← Python dependencies
+├── start.bat             ← One-click Windows launcher
+├── README.md
+├── voices/               ← Created automatically, stores profiles
+│   ├── john_abc123/
+│   │   ├── sample_1.wav
+│   │   ├── sample_2.wav
+│   │   ├── sample_3.wav
+│   │   └── profile.json
+│   └── mary_def456/
+│       └── ...
+└── outputs/              ← Temporary synthesized audio files
 ```
 
 ---
 
-## How It Works
+## System Requirements
 
-1. **Import** — drop or browse for an audio file
-2. **Configure** — set your desired chunk duration (seconds)
-3. **Slice** — click `SLICE AUDIO` to process
-4. **Preview** — play any chunk inline before exporting
-5. **Export** — download individual chunks or all as a ZIP
+| | Minimum | Recommended |
+|---|---|---|
+| **Python** | 3.10 | 3.11 |
+| **RAM** | 8 GB | 16 GB |
+| **Storage** | 3 GB free | 5 GB free |
+| **GPU** | Not required | NVIDIA CUDA (faster) |
+| **OS** | Windows 10+ | Windows 11 |
 
-All processing happens **100% in the browser** using the Web Audio API. Audio is decoded into an `AudioBuffer`, sliced into sub-buffers by duration, then re-encoded to PCM WAV blobs in memory. No data leaves your device.
+> ⚠️ **Python 3.13 note:** Coqui TTS targets Python 3.10–3.11. If errors occur, install Python 3.11 and create a virtual environment with it.
 
 ---
 
-## File Output
+## Voice Quality Tips
 
-Chunks are exported as **16-bit PCM WAV** files named sequentially:
+- Use **clear, noise-free audio** as voice samples
+- Samples of **10–30 seconds** work best
+- Pick chunks with **natural speech** (not music, not silence)
+- Using **3 samples** gives better results than 1
 
-```
-mysong_chunk_001.wav
-mysong_chunk_002.wav
-mysong_chunk_003.wav
-...
-```
+---
+
+## API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/status` | Server + model status |
+| GET | `/api/profiles` | List all voice profiles |
+| POST | `/api/profiles` | Create new profile |
+| DELETE | `/api/profiles/:id` | Delete a profile |
+| POST | `/api/synthesize` | Synthesize speech |
 
 ---
 
@@ -94,19 +123,17 @@ mysong_chunk_003.wav
 | Browser | Supported |
 |---------|-----------|
 | Chrome 80+ | ✅ |
-| Firefox 75+ | ✅ |
 | Edge 80+ | ✅ |
+| Firefox 75+ | ✅ |
 | Safari 14+ | ✅ |
-| Opera 67+ | ✅ |
 
 ---
 
 ## Tech Stack
 
-- **HTML5 + CSS3 + Vanilla JS** — zero build step, zero dependencies
-- **Web Audio API** — decode, slice, and encode audio buffers
-- **JSZip (CDN)** — client-side ZIP generation for batch export
-- **Google Fonts** — Orbitron, Share Tech Mono, Rajdhani
+- **Frontend:** HTML5, CSS3, Vanilla JS, Web Audio API, JSZip
+- **Backend:** Python, Flask, XTTS v2 (Coqui TTS), PyTorch
+- **Fonts:** Orbitron, Share Tech Mono, Rajdhani (Google Fonts)
 
 ---
 
@@ -116,6 +143,4 @@ MIT — free to use, modify, and distribute.
 
 ---
 
-<p align="center">
-  Built with ⟁ by SLICE
-</p>
+<p align="center">Built with ⟁ SLICE</p>
