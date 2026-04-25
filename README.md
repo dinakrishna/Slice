@@ -36,6 +36,7 @@ start.bat
 ```
 
 Or manually:
+type venv\Scripts\activate
 ```bash
 pip install -r requirements.txt
 python server.py
